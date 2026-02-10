@@ -59,6 +59,45 @@
 </head>
 <body class="antialiased">
 
+     <!-- Sidebar (Desktop & Tablet) -->
+    <aside class="fixed left-0 top-0 h-full w-20 lg:w-64 bg-white border-r border-orange-50 z-50 flex flex-col p-4 lg:p-6 hidden sm:flex">
+        <div class="flex items-center gap-3 mb-10 px-2">
+            <div class="bg-tomato p-2.5 rounded-2xl text-white shadow-lg shadow-orange-100 flex-shrink-0">
+                <i data-lucide="wallet" class="w-6 h-6"></i>
+            </div>
+            <span class="font-black text-xl tracking-tight hidden lg:block">WalletWise</span>
+        </div>
+
+        <nav class="space-y-2 flex-1">
+            <a href="dashboard.html" class="flex items-center gap-4 p-3.5 nav-item-active rounded-2xl font-bold transition-all hover:bg-orange-50">
+                <i data-lucide="layout-grid" class="w-6 h-6"></i>
+                <span class="hidden lg:block">Overview</span>
+            </a>
+            <a href="#" class="flex items-center gap-4 p-3.5 text-gray-400 hover:text-tomato hover:bg-orange-50 transition-all rounded-2xl font-bold">
+                <i data-lucide="arrow-left-right" class="w-6 h-6"></i>
+                <span class="hidden lg:block">Transactions</span>
+            </a>
+            <a href="#" class="flex items-center gap-4 p-3.5 text-gray-400 hover:text-tomato hover:bg-orange-50 transition-all rounded-2xl font-bold">
+                <i data-lucide="pie-chart" class="w-6 h-6"></i>
+                <span class="hidden lg:block">Analytics</span>
+            </a>
+            <a href="about.html" class="flex items-center gap-4 p-3.5 text-gray-400 hover:text-tomato hover:bg-orange-50 transition-all rounded-2xl font-bold">
+                <i data-lucide="info" class="w-6 h-6"></i>
+                <span class="hidden lg:block">About Me</span>
+            </a>
+        </nav>
+
+        <div class="mt-auto px-2">
+            <div class="bg-gray-50 p-3 rounded-2xl flex items-center gap-3">
+                <div class="w-10 h-10 bg-tomato rounded-xl flex items-center justify-center text-white font-bold flex-shrink-0">A</div>
+                <div class="hidden lg:block truncate">
+                    <p class="text-xs font-black truncate">Architect</p>
+                    <p class="text-[10px] text-gray-400">Pro Member</p>
+                </div>
+            </div>
+        </div>
+    </aside>
+
     <!-- Sticky Navigation -->
     <nav class="fixed top-0 w-full z-50 glass-card px-6 py-4 flex justify-between items-center">
         <div class="flex items-center gap-2">
@@ -153,10 +192,5 @@
             </div>
         </footer>
     </main>
-
-    <script>
-        // Initialize Lucide Icons
-        lucide.createIcons();
-    </script>
 </body>
 </html>
