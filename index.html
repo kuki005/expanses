@@ -157,6 +157,66 @@
         #submit-btn {
             background-color: tomato;
         }
+
+                .bg-tomato { background-color: var(--tomato); }
+        .text-tomato { color: var(--tomato); }
+        .border-tomato { border-color: var(--tomato); }
+
+        /* Falling Animation */
+        @keyframes fallIn {
+            0% { transform: translateY(-150%) scale(0.9); opacity: 0; }
+            60% { transform: translateY(10%) scale(1.02); opacity: 1; }
+            100% { transform: translateY(0) scale(1); opacity: 1; }
+        }
+
+        /* Auth Card Style and Fall Effect */
+        #Auth-Card-Container { 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            background-color: var(--bg-page);
+            overflow-x: hidden;
+        }
+
+        .auth-card {
+            animation: fallIn 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            box-shadow: 0 50px 100px -20px rgba(255, 99, 71, 0.15), 
+                        0 30px 60px -30px rgba(0, 0, 0, 0.1);
+        }
+
+        .input-group {
+            transition: all 0.3s ease;
+            border: 2px solid #F3F4F6;
+        }
+
+        .input-group:focus-within {
+            border-color: var(--tomato);
+            background: white;
+            box-shadow: 0 10px 15px -3px rgba(255, 99, 71, 0.05);
+        }
+
+        /* Smooth Form Switch */
+        .form-container {
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+
+        .hidden{
+            display: none;
+            opacity: 0;
+        }
+
+        .blob {
+            position: absolute;
+            width: 500px;
+            height: 500px;
+            background: var(--tomato);
+            filter: blur(100px);
+            opacity: 0.1;
+            z-index: -1;
+            border-radius: 50%;
+        }
+
+        .btn-hover:active { transform: scale(0.95); }
     </style>
 </head>
 
@@ -198,6 +258,65 @@
         </div>
     </div>
 
+    <div id="Auth-Card-Container" style="position: absolute; top: 0; left: 0; width: 100vw; z-index: 200; display: none;" class="min-h-screen flex items-center justify-center p-4">
+        <!-- Decorative Blobs -->
+        <div class="blob -top-48 -left-48"></div>
+        <div class="blob -bottom-48 -right-48" style="background: #A463F2;"></div>
+
+        <!-- Auth Card -->
+        <div class="auth-card w-full max-w-lg rounded-[3rem] p-8 lg:p-12 relative overflow-hidden">
+
+            <!-- Logo Area -->
+            <div class="flex flex-col items-center mb-10">
+                <div class="bg-tomato p-4 rounded-3xl text-white shadow-xl shadow-orange-200 mb-4">
+                    <i data-lucide="wallet" class="w-8 h-8"></i>
+                </div>
+                <h1 id="auth-title" class="text-2xl font-black text-gray-900 tracking-tight">Welcome Back</h1>
+                <p id="auth-subtitle" class="text-gray-400 text-sm font-medium mt-1">Please sign in to your account</p>
+            </div>
+
+            <!-- Login Form -->
+            <div id="login-form" class="form-container">
+                <form class="space-y-4" onsubmit="event.preventDefault();">
+                    <div id="full-name" class="hidden input-group flex items-center gap-3 px-5 py-3.5 rounded-2xl bg-gray-50">
+                        <i data-lucide="user" class="w-4 h-4 text-gray-400"></i>
+                        <input type="text" id="auth-name" placeholder="Full Name"
+                            class="bg-transparent w-full outline-none text-sm font-semibold">
+                    </div>
+                    <div class="input-group flex items-center gap-3 px-5 py-4 rounded-2xl bg-gray-50">
+                        <i data-lucide="mail" class="w-5 h-5 text-gray-400"></i>
+                        <input id="auth-email" type="email" placeholder="Email Address"
+                            class="bg-transparent w-full outline-none text-sm font-semibold">
+                    </div>
+                    <div id="tel-no" class="hidden input-group flex items-center gap-3 px-5 py-3.5 rounded-2xl bg-gray-50">
+                        <i data-lucide="phone" class="w-4 h-4 text-gray-400"></i>
+                        <input type="tel" id="auth-tel" placeholder="Phone Number"
+                            class="bg-transparent w-full outline-none text-sm font-semibold">
+                    </div>
+                    <div class="input-group flex items-center gap-3 px-5 py-4 rounded-2xl bg-gray-50">
+                        <i data-lucide="lock" class="w-5 h-5 text-gray-400"></i>
+                        <input type="password" id="auth-password" placeholder="Password"
+                            class="bg-transparent w-full outline-none text-sm font-semibold">
+                    </div>
+                    <div id="forgot-note" class="flex justify-end px-2">
+                        <button type="button"
+                            class="text-[10px] font-black uppercase text-tomato tracking-widest hover:underline">Forgot
+                            Password?</button>
+                    </div>
+                    <button type="submit" id="auth-submit-btn"
+                        class="w-full bg-tomato text-white py-5 rounded-3xl font-black shadow-xl shadow-orange-100 btn-hover transition-all mt-4">
+                        Sign In
+                    </button>
+                </form>
+                <p id="bottom-auth-note" class="text-center text-gray-400 text-xs font-bold mt-8">
+                    Don't have an account?
+                    <button id="bottom-btn-auth" onclick="window.toggleAuthMode()"
+                        class="text-tomato uppercase tracking-widest ml-1 hover:underline">Sign Up</button>
+                </p>
+            </div>
+
+        </div>
+    </div>
 
     <!-- Login / Sign Up Modal -->
     <div id="auth-modal" style="z-index: 150;"
@@ -298,7 +417,7 @@
         <header class="flex justify-between items-center mb-8 lg:mb-10">
             <div>
                 <h1 class="text-xl lg:text-3xl font-black text-gray-900 leading-tight">Good Morning, <br
-                        class="sm:hidden"> <span class="text-tomato">Architect</span></h1>
+                        class="sm:hidden"> <span id="user_name" class="text-tomato">Architect</span></h1>
                 <p class="text-gray-400 font-medium text-xs lg:text-sm">Here's your status for today.</p>
             </div>
             <div class="flex items-center gap-2">
@@ -395,7 +514,7 @@
 
 
                     <div class="flex-1 overflow-y-auto px-6 lg:px-8 pb-4 custom-scroll space-y-6">
-                        
+
                         <div id="transaction-list" class="space-y-3">
                             <div class="text-center py-10 text-gray-400">
                                 <p>No transactions yet.</p>
@@ -612,6 +731,13 @@
     </div>
 
     <script type="module" src="./main.js"></script>
+        <script>
+        lucide.createIcons();
+
+        function toggleAuth() {
+            
+        }
+    </script>
 </body>
 
 </html>

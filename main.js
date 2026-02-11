@@ -1,289 +1,347 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, collection, addDoc, query, onSnapshot, doc, deleteDoc, updateDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+import { getFirestore, collection, addDoc, query, onSnapshot, doc, deleteDoc, updateDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        // Firebase Configuration
-        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {
-            apiKey: "AIzaSyBxbwjtY0Jp6QfCxDeZW_NqWHcH9b-GD-A",
-            authDomain: "som-s-lms.firebaseapp.com",
-            databaseURL: "https://som-s-lms-default-rtdb.asia-southeast1.firebasedatabase.app",
-            projectId: "som-s-lms",
-            storageBucket: "som-s-lms.firebasestorage.app",
-            messagingSenderId: "1029610886954",
-            appId: "1:1029610886954:web:b650a600f84565a80df053",
-            measurementId: "G-4SHHXKY1Y2"
-        };
+// Firebase Configuration
+const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {
+    apiKey: "AIzaSyBxbwjtY0Jp6QfCxDeZW_NqWHcH9b-GD-A",
+    authDomain: "som-s-lms.firebaseapp.com",
+    databaseURL: "https://som-s-lms-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "som-s-lms",
+    storageBucket: "som-s-lms.firebasestorage.app",
+    messagingSenderId: "1029610886954",
+    appId: "1:1029610886954:web:b650a600f84565a80df053",
+    measurementId: "G-4SHHXKY1Y2"
+};
 
-        const app = initializeApp(firebaseConfig);
-        const auth = getAuth(app);
-        const db = getFirestore(app);
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'expense-tracker-v2';
-        const apiKey = "";
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const appId = typeof __app_id !== 'undefined' ? __app_id : 'expense-tracker-v2';
+const apiKey = "";
 
-        let currentUser = null;
-        let transactions = [];
-        let currentMode = 'Expense';
-        let currentInsight = "";
-        let isSignUpMode = false;
-        let unsubscribeTransactions = null;
+let currentUser = null;
+let transactions = [];
+let currentMode = 'Expense';
+let currentInsight = "";
+let isSignUpMode = false;
+let unsubscribeTransactions = null;
 
-        const elements = {
-            mainApp: document.getElementById('app'),
-            startupPage: document.getElementById('startup_page'),
-            balance: document.getElementById('net-balance'),
-            pendingIn: document.getElementById('pending-in'),
-            pendingOut: document.getElementById('pending-out'),
-            list: document.getElementById('transaction-list'),
-            historyList: document.getElementById('history-list'),
-            modal: document.getElementById('transaction-modal'),
-            form: document.getElementById('transaction-form'),
-            historyModal: document.getElementById('history-modal'),
-            transferModal: document.getElementById('transfer-modal'),
-            userDisplay: document.getElementById('user-display'),
-            insightText: document.getElementById('insight-text'),
-            insightActions: document.getElementById('insight-actions'),
-            authModal: document.getElementById('auth-modal'),
-            authForm: document.getElementById('auth-form'),
-            authTitle: document.getElementById('auth-title'),
-            authSubtitle: document.getElementById('auth-subtitle'),
-            authSubmitBtn: document.getElementById('auth-submit-btn'),
-            authToggleText: document.getElementById('auth-toggle-text'),
-            authEmail: document.getElementById('auth-email'),
-            authPassword: document.getElementById('auth-password'),
-            authIcon: document.getElementById('auth-icon')
-        };
+const elements = {
+    mainApp: document.getElementById('app'),
+    startupPage: document.getElementById('startup_page'),
+    balance: document.getElementById('net-balance'),
+    pendingIn: document.getElementById('pending-in'),
+    pendingOut: document.getElementById('pending-out'),
+    list: document.getElementById('transaction-list'),
+    historyList: document.getElementById('history-list'),
+    modal: document.getElementById('transaction-modal'),
+    form: document.getElementById('transaction-form'),
+    historyModal: document.getElementById('history-modal'),
+    transferModal: document.getElementById('transfer-modal'),
+    userDisplay: document.getElementById('user-display'),
+    userName: document.getElementById('user_name'),
+    insightText: document.getElementById('insight-text'),
+    insightActions: document.getElementById('insight-actions'),
+    // authModal: document.getElementById('auth-modal'),
+    authModal: document.getElementById('Auth-Card-Container'),
+    loginForm: document.getElementById('login-form'),
+    signupForm: document.getElementById('signup-form'),
+    authTitle: document.getElementById('auth-title'),
+    authSubtitle: document.getElementById('auth-subtitle'),
+    authSubmitBtn: document.getElementById('auth-submit-btn'),
+    fullName: document.getElementById('full-name'),
+    telNo: document.getElementById('tel-no'),
+    authToggleText: document.getElementById('auth-toggle-text'),
+    authEmail: document.getElementById('auth-email'),
+    authPassword: document.getElementById('auth-password'),
+    authTel: document.getElementById('auth-tel'),
+    authUserName: document.getElementById('auth-name'),
+    authIcon: document.getElementById('auth-icon')
+};
 
-        const initIcons = () => typeof lucide !== 'undefined' && lucide.createIcons();
+const initIcons = () => typeof lucide !== 'undefined' && lucide.createIcons();
 
-        // Gemini API Helpers
-        const callGemini = async (prompt, systemInstruction = "") => {
-            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
-            const payload = {
-                contents: [{ parts: [{ text: prompt }] }],
-                systemInstruction: systemInstruction ? { parts: [{ text: systemInstruction }] } : undefined
+// Gemini API Helpers
+const callGemini = async (prompt, systemInstruction = "") => {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+    const payload = {
+        contents: [{ parts: [{ text: prompt }] }],
+        systemInstruction: systemInstruction ? { parts: [{ text: systemInstruction }] } : undefined
+    };
+    for (let i = 0; i < 5; i++) {
+        try {
+            const response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+            if (!response.ok) throw new Error('API Error');
+            const data = await response.json();
+            return data.candidates?.[0]?.content?.parts?.[0]?.text;
+        } catch (e) {
+            if (i === 4) throw e;
+            await new Promise(r => setTimeout(r, Math.pow(2, i) * 1000));
+        }
+    }
+};
+
+const speakGemini = async (text) => {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
+    const payload = {
+        contents: [{ parts: [{ text: `Say warmly and clearly: ${text}` }] }],
+        generationConfig: {
+            responseModalities: ["AUDIO"],
+            speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Kore" } } }
+        }
+    };
+    for (let i = 0; i < 5; i++) {
+        try {
+            const response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+            const result = await response.json();
+            const pcmData = result.candidates[0].content.parts[0].inlineData.data;
+            const audioBlob = pcmToWav(pcmData, 24000);
+            const audioUrl = URL.createObjectURL(audioBlob);
+            const audio = new Audio(audioUrl);
+            audio.play();
+            return;
+        } catch (e) {
+            if (i === 4) console.error("TTS Failed", e);
+            await new Promise(r => setTimeout(r, Math.pow(2, i) * 1000));
+        }
+    }
+};
+
+function pcmToWav(base64Data, sampleRate) {
+    const binaryString = atob(base64Data);
+    const len = binaryString.length;
+    const bytes = new Uint8Array(len);
+    for (let i = 0; i < len; i++) bytes[i] = binaryString.charCodeAt(i);
+    const buffer = bytes.buffer;
+    const wavHeader = new ArrayBuffer(44);
+    const view = new DataView(wavHeader);
+    view.setUint32(0, 0x46464952, true);
+    view.setUint32(4, 36 + buffer.byteLength, true);
+    view.setUint32(8, 0x45564157, true);
+    view.setUint32(12, 0x20746d66, true);
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    view.setUint32(36, 0x61746164, true);
+    view.setUint32(40, buffer.byteLength, true);
+    return new Blob([wavHeader, buffer], { type: 'audio/wav' });
+}
+
+// AI Feature Functions
+window.generateFinancialInsight = async () => {
+    if (transactions.length === 0) return;
+    elements.insightText.innerHTML = '<div class="h-3 w-full shimmer rounded mb-1"></div><div class="h-3 w-2/3 shimmer rounded"></div>';
+    elements.insightActions.classList.add('hidden');
+    const summary = transactions.map(t => `${t.date}: ${t.type} ${t.amount} (${t.category})`).join(', ');
+    const prompt = `Analyze these transactions and give one short (max 2 sentences) personal financial tip: ${summary}`;
+    const system = "You are a friendly, encouraging financial advisor. Be concise and actionable.";
+    try {
+        const insight = await callGemini(prompt, system);
+        currentInsight = insight;
+        elements.insightText.innerText = insight;
+        elements.insightActions.classList.remove('hidden');
+    } catch (err) {
+        elements.insightText.innerText = "Couldn't generate insight right now. Try again later.";
+    }
+};
+
+window.speakInsight = () => speakGemini(currentInsight);
+
+window.aiSuggestDetails = async () => {
+    const amount = document.getElementById('amount').value;
+    const cat = document.getElementById('category').value;
+    if (!amount) return;
+    const inputField = document.getElementById('details');
+    const originalPlaceholder = inputField.placeholder;
+    inputField.placeholder = "Generating ✨...";
+    inputField.value = "";
+    const prompt = `Suggest a 3-5 word descriptive note for a ₹${amount} ${currentMode} in the category "${cat}". Only return the note text.`;
+    try {
+        const suggestion = await callGemini(prompt, "You suggest short, realistic transaction notes.");
+        inputField.value = suggestion.trim().replace(/^"|"₹/g, '');
+    } catch (e) {
+        inputField.placeholder = originalPlaceholder;
+    }
+};
+
+// Auth Logic
+window.openAuthModal = () => {
+    // elements.authModal.classList.add('active');
+    elements.authModal.style.display = "flex";
+}
+window.closeAuthModal = () => {
+    // elements.authModal.classList.remove('active');
+    elements.authModal.style.display = "none";
+}
+
+window.toggleAuthMode = () => {
+    isSignUpMode = !isSignUpMode;
+    elements.authTitle.innerText = isSignUpMode ? 'Create Account' : 'Welcome Back';
+    elements.authSubtitle.innerText = isSignUpMode ? 'Start tracking your wealth today' : 'Please sign in to your account';
+
+    const loginForm = document.getElementById('login-form');
+    const subtitle = document.getElementById('auth-subtitle');
+
+    if (isSignUpMode) {
+        // Switch to Login
+        setTimeout(() => {
+            document.getElementById("auth-submit-btn").innerText = "Sign Up";
+            document.getElementById('bottom-auth-note').innerHTML = `Already have an account.
+                    <button id="bottom-btn-auth" onclick="window.toggleAuthMode()"
+                        class="text-tomato uppercase tracking-widest ml-1 hover:underline">SIGN IN</button>`;
+            elements.fullName.classList.remove('hidden');
+            elements.telNo.classList.remove('hidden');
+            document.getElementById('forgot-note').style.opacity = "0";
+            document.getElementById('forgot-note').style.display = "none";
+        }, 300);
+    } else {
+        // Switch to Signup
+        setTimeout(() => {
+            document.getElementById("auth-submit-btn").innerText = "Sign In";
+            document.getElementById('bottom-auth-note').innerHTML = `Don't have an account?
+                    <button id="bottom-btn-auth" onclick="window.toggleAuthMode()"
+                        class="text-tomato uppercase tracking-widest ml-1 hover:underline">SIGN UP</button>`;
+            elements.fullName.classList.add('hidden');
+            elements.telNo.classList.add('hidden');
+            document.getElementById('forgot-note').style.opacity = "1";
+            document.getElementById('forgot-note').style.display = "flex";
+
+        }, 300);
+    }
+};
+
+window.handleAuthAction = () => {
+    if (currentUser && !currentUser.isAnonymous) {
+        if (confirm("Are you sure you want to sign out?")) {
+            signOut(auth);
+        }
+    } else {
+        window.openAuthModal();
+    }
+};
+
+// Startup Page Login
+const btn = document.getElementById('startBtn');
+btn.addEventListener('click', () => {
+    // Add a simple haptic-like feedback or redirect
+    btn.innerHTML = 'Loading...';
+    setTimeout(() => {
+        window.openAuthModal();
+        // alert('Account Setup Initialized!');
+        btn.innerHTML = "Let's Start";
+    }, 800);
+});
+
+
+elements.loginForm.onsubmit = async (e) => {
+    e.preventDefault();
+    const email = elements.authEmail.value;
+    const password = elements.authPassword.value;
+    const tel = elements.authTel.value;
+    const userName = elements.authUserName.value;
+
+    try {
+        elements.authSubmitBtn.disabled = true;
+        elements.authSubmitBtn.innerText = isSignUpMode ? 'Creating Account...' : 'Signing In...';
+
+        if (isSignUpMode) {
+            const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+            const currentUser = userCredential.user;
+
+            const data = {
+                name: userName,
+                phone: tel,
+                email: email,
+                createdAt: new Date()
             };
-            for (let i = 0; i < 5; i++) {
-                try {
-                    const response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-                    if (!response.ok) throw new Error('API Error');
-                    const data = await response.json();
-                    return data.candidates?.[0]?.content?.parts?.[0]?.text;
-                } catch (e) {
-                    if (i === 4) throw e;
-                    await new Promise(r => setTimeout(r, Math.pow(2, i) * 1000));
-                }
-            }
-        };
+            const path = ['artifacts', appId, 'users', currentUser.uid, 'UserData'];
+            await addDoc(collection(db, ...path), data);
 
-        const speakGemini = async (text) => {
-            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
-            const payload = {
-                contents: [{ parts: [{ text: `Say warmly and clearly: ${text}` }] }],
-                generationConfig: {
-                    responseModalities: ["AUDIO"],
-                    speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Kore" } } }
-                }
-            };
-            for (let i = 0; i < 5; i++) {
-                try {
-                    const response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-                    const result = await response.json();
-                    const pcmData = result.candidates[0].content.parts[0].inlineData.data;
-                    const audioBlob = pcmToWav(pcmData, 24000);
-                    const audioUrl = URL.createObjectURL(audioBlob);
-                    const audio = new Audio(audioUrl);
-                    audio.play();
-                    return;
-                } catch (e) {
-                    if (i === 4) console.error("TTS Failed", e);
-                    await new Promise(r => setTimeout(r, Math.pow(2, i) * 1000));
-                }
-            }
-        };
-
-        function pcmToWav(base64Data, sampleRate) {
-            const binaryString = atob(base64Data);
-            const len = binaryString.length;
-            const bytes = new Uint8Array(len);
-            for (let i = 0; i < len; i++) bytes[i] = binaryString.charCodeAt(i);
-            const buffer = bytes.buffer;
-            const wavHeader = new ArrayBuffer(44);
-            const view = new DataView(wavHeader);
-            view.setUint32(0, 0x46464952, true);
-            view.setUint32(4, 36 + buffer.byteLength, true);
-            view.setUint32(8, 0x45564157, true);
-            view.setUint32(12, 0x20746d66, true);
-            view.setUint32(16, 16, true);
-            view.setUint16(20, 1, true);
-            view.setUint16(22, 1, true);
-            view.setUint32(24, sampleRate, true);
-            view.setUint32(28, sampleRate * 2, true);
-            view.setUint16(32, 2, true);
-            view.setUint16(34, 16, true);
-            view.setUint32(36, 0x61746164, true);
-            view.setUint32(40, buffer.byteLength, true);
-            return new Blob([wavHeader, buffer], { type: 'audio/wav' });
+            alert("Account created successfully!");
+        } else {
+            await signInWithEmailAndPassword(auth, email, password);
         }
 
-        // AI Feature Functions
-        window.generateFinancialInsight = async () => {
-            if (transactions.length === 0) return;
-            elements.insightText.innerHTML = '<div class="h-3 w-full shimmer rounded mb-1"></div><div class="h-3 w-2/3 shimmer rounded"></div>';
-            elements.insightActions.classList.add('hidden');
-            const summary = transactions.map(t => `${t.date}: ${t.type} ${t.amount} (${t.category})`).join(', ');
-            const prompt = `Analyze these transactions and give one short (max 2 sentences) personal financial tip: ${summary}`;
-            const system = "You are a friendly, encouraging financial advisor. Be concise and actionable.";
-            try {
-                const insight = await callGemini(prompt, system);
-                currentInsight = insight;
-                elements.insightText.innerText = insight;
-                elements.insightActions.classList.remove('hidden');
-            } catch (err) {
-                elements.insightText.innerText = "Couldn't generate insight right now. Try again later.";
-            }
-        };
+        // elements.authForm.reset();
+        window.closeAuthModal();
+        console.log("working")
+        // main App
+        // elements.app.style.display = "block";
+        // elements.startupPage.style.border = "2px solid black";
+        elements.startupPage.style.display = "none";
 
-        window.speakInsight = () => speakGemini(currentInsight);
+        console.log(elements.mainApp);
 
-        window.aiSuggestDetails = async () => {
-            const amount = document.getElementById('amount').value;
-            const cat = document.getElementById('category').value;
-            if (!amount) return;
-            const inputField = document.getElementById('details');
-            const originalPlaceholder = inputField.placeholder;
-            inputField.placeholder = "Generating ✨...";
-            inputField.value = "";
-            const prompt = `Suggest a 3-5 word descriptive note for a ₹${amount} ${currentMode} in the category "${cat}". Only return the note text.`;
-            try {
-                const suggestion = await callGemini(prompt, "You suggest short, realistic transaction notes.");
-                inputField.value = suggestion.trim().replace(/^"|"₹/g, '');
-            } catch (e) {
-                inputField.placeholder = originalPlaceholder;
-            }
-        };
+    } catch (error) {
+        console.error("Auth Error:", error);
+        alert(error.message);
+    } finally {
+        elements.authSubmitBtn.disabled = false;
+        elements.authSubmitBtn.innerText = isSignUpMode ? 'Sign Up' : 'Sign In';
+    }
+};
 
-        // Auth Logic
-        window.openAuthModal = () => elements.authModal.classList.add('active');
-        window.closeAuthModal = () => elements.authModal.classList.remove('active');
+const initAuth = async () => {
+    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+        await signInWithCustomToken(auth, __initial_auth_token).catch(() => signInAnonymously(auth));
+    } else {
+        // Initial check done by listener
+    }
+};
 
-        window.toggleAuthMode = () => {
-            isSignUpMode = !isSignUpMode;
-            elements.authTitle.innerText = isSignUpMode ? 'Create Account' : 'Welcome Back';
-            elements.authSubtitle.innerText = isSignUpMode ? 'Start tracking your wealth today' : 'Please sign in to your account';
-            elements.authSubmitBtn.innerText = isSignUpMode ? 'Sign Up' : 'Sign In';
-            elements.authToggleText.innerText = isSignUpMode ? 'Already have an account? Sign In' : 'New here? Create an account';
-        };
+onAuthStateChanged(auth, (user) => {
+    currentUser = user;
+    if (unsubscribeTransactions) unsubscribeTransactions();
 
-        window.handleAuthAction = () => {
-            if (currentUser && !currentUser.isAnonymous) {
-                if (confirm("Are you sure you want to sign out?")) {
-                    signOut(auth);
-                }
-            } else {
-                window.openAuthModal();
-            }
-        };
+    if (user) {
+        elements.startupPage.style.display = "none";
+        // FIX: Add null check for email before split to avoid TypeError
+        const displayName = (user.email && user.email.includes('@')) ? user.email.split('@')[0] : "Guest User";
+        elements.userDisplay.innerText = user.isAnonymous ? "Guest Mode" : displayName;
+        elements.userName.innerText = user.isAnonymous ? "Kuki" : displayName;
+        elements.authIcon.setAttribute('data-lucide', user.isAnonymous ? 'log-in' : 'log-out');
+        startListeners();
+    } else {
+        // elements.userDisplay.innerText = "Guest";
+        // elements.authIcon.setAttribute('data-lucide', 'log-in');
+        // transactions = [];
+        // renderUI();
+        // signInAnonymously(auth); // Ensure we always have an auth context for Firestore
+        elements.startupPage.style.display = "flex";
 
-        // Startup Page Login
-        const btn = document.getElementById('startBtn');
-        btn.addEventListener('click', () => {
-            // Add a simple haptic-like feedback or redirect
-            btn.innerHTML = 'Loading...';
-            setTimeout(() => {
-                window.openAuthModal();
-                // alert('Account Setup Initialized!');
-                btn.innerHTML = "Let's Start";
-            }, 800);
-        });
+        // window.openAuthModal();
+    }
+    initIcons();
+});
 
-        elements.authForm.onsubmit = async (e) => {
-            e.preventDefault();
-            const email = elements.authEmail.value;
-            const password = elements.authPassword.value;
+function startListeners() {
+    if (!currentUser) return;
+    // RULE 1: Strict paths
+    const transRef = collection(db, 'artifacts', appId, 'users', currentUser.uid, 'transactions');
+    unsubscribeTransactions = onSnapshot(transRef, (snapshot) => {
+        transactions = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        transactions.sort((a, b) => new Date(b.date) - new Date(a.date));
+        renderUI();
+    }, (err) => {
+        console.error("Firestore Error:", err);
+    });
+}
 
-            try {
-                elements.authSubmitBtn.disabled = true;
-                elements.authSubmitBtn.innerText = isSignUpMode ? 'Creating Account...' : 'Signing In...';
+// Transaction Logic
+const generateItemHTML = (t) => {
+    const isExpense = t.type === 'Expense';
+    const isIncome = t.type === 'Income';
+    const isTransfer = t.type === 'Transfer';
+    const isPending = t.status === 'Pending';
+    let iconClass = isIncome ? 'bg-green-100 text-green-600' : (isExpense ? 'bg-red-100 text-red-600' : 'bg-blue-100 text-blue-600');
+    let iconName = isIncome ? 'arrow-down-left' : (isExpense ? 'arrow-up-right' : 'repeat');
 
-                if (isSignUpMode) {
-                    await createUserWithEmailAndPassword(auth, email, password);
-                } else {
-                    await signInWithEmailAndPassword(auth, email, password);
-                }
-
-                elements.authForm.reset();
-                window.closeAuthModal();
-                // main App
-                // elements.app.style.display = "block";
-                // elements.startupPage.style.border = "2px solid black";
-                elements.startupPage.style.display = "none";
-
-                console.log(elements.mainApp);
-
-            } catch (error) {
-                console.error("Auth Error:", error);
-                alert(error.message);
-            } finally {
-                elements.authSubmitBtn.disabled = false;
-                elements.authSubmitBtn.innerText = isSignUpMode ? 'Sign Up' : 'Sign In';
-            }
-        };
-
-        const initAuth = async () => {
-            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                await signInWithCustomToken(auth, __initial_auth_token).catch(() => signInAnonymously(auth));
-            } else {
-                // Initial check done by listener
-            }
-        };
-
-        onAuthStateChanged(auth, (user) => {
-            currentUser = user;
-            if (unsubscribeTransactions) unsubscribeTransactions();
-
-            if (user) {
-                elements.startupPage.style.display = "none";
-                // FIX: Add null check for email before split to avoid TypeError
-                const displayName = (user.email && user.email.includes('@')) ? user.email.split('@')[0] : "Guest User";
-                elements.userDisplay.innerText = user.isAnonymous ? "Guest Mode" : displayName;
-                elements.authIcon.setAttribute('data-lucide', user.isAnonymous ? 'log-in' : 'log-out');
-                startListeners();
-            } else {
-                // elements.userDisplay.innerText = "Guest";
-                // elements.authIcon.setAttribute('data-lucide', 'log-in');
-                // transactions = [];
-                // renderUI();
-                // signInAnonymously(auth); // Ensure we always have an auth context for Firestore
-                elements.startupPage.style.display = "flex";
-
-                // window.openAuthModal();
-            }
-            initIcons();
-        });
-
-        function startListeners() {
-            if (!currentUser) return;
-            // RULE 1: Strict paths
-            const transRef = collection(db, 'artifacts', appId, 'users', currentUser.uid, 'transactions');
-            unsubscribeTransactions = onSnapshot(transRef, (snapshot) => {
-                transactions = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-                transactions.sort((a, b) => new Date(b.date) - new Date(a.date));
-                renderUI();
-            }, (err) => {
-                console.error("Firestore Error:", err);
-            });
-        }
-
-        // Transaction Logic
-        const generateItemHTML = (t) => {
-            const isExpense = t.type === 'Expense';
-            const isIncome = t.type === 'Income';
-            const isTransfer = t.type === 'Transfer';
-            const isPending = t.status === 'Pending';
-            let iconClass = isIncome ? 'bg-green-100 text-green-600' : (isExpense ? 'bg-red-100 text-red-600' : 'bg-blue-100 text-blue-600');
-            let iconName = isIncome ? 'arrow-down-left' : (isExpense ? 'arrow-up-right' : 'repeat');
-
-            return `
+    return `
                 <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-gray-100 flex items-center gap-3">
                     <div class="w-10 h-10 rounded-xl flex items-center justify-center ${iconClass} shrink-0">
                         <i data-lucide="${iconName}" class="w-5 h-5"></i>
@@ -308,138 +366,138 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebas
                     </div>
                 </div>
             `;
-        };
+};
 
-        function renderUI() {
-            let total = 0, pIn = 0, pOut = 0;
-            elements.list.innerHTML = '';
-            elements.historyList.innerHTML = '';
-            transactions.forEach((t, index) => {
-                const amt = parseFloat(t.amount || 0);
-                if (t.type !== 'Transfer') {
-                    if (t.type === 'Income') { if (t.status === 'Done') total += amt; else pIn += amt; }
-                    else { if (t.status === 'Done') total -= amt; else pOut += amt; }
-                }
-                const html = generateItemHTML(t);
-                if (index < 5) elements.list.insertAdjacentHTML('beforeend', html);
-                elements.historyList.insertAdjacentHTML('beforeend', html);
-            });
-            if (transactions.length === 0) elements.list.innerHTML = '<div class="text-center py-10 text-gray-400 text-xs">No records.</div>';
-            elements.balance.innerText = `₹${total.toFixed(2)}`;
-            elements.pendingIn.innerText = `+₹${pIn.toFixed(2)}`;
-            elements.pendingOut.innerText = `-₹${pOut.toFixed(2)}`;
-            initIcons();
+function renderUI() {
+    let total = 0, pIn = 0, pOut = 0;
+    elements.list.innerHTML = '';
+    elements.historyList.innerHTML = '';
+    transactions.forEach((t, index) => {
+        const amt = parseFloat(t.amount || 0);
+        if (t.type !== 'Transfer') {
+            if (t.type === 'Income') { if (t.status === 'Done') total += amt; else pIn += amt; }
+            else { if (t.status === 'Done') total -= amt; else pOut += amt; }
         }
+        const html = generateItemHTML(t);
+        if (index < 5) elements.list.insertAdjacentHTML('beforeend', html);
+        elements.historyList.insertAdjacentHTML('beforeend', html);
+    });
+    if (transactions.length === 0) elements.list.innerHTML = '<div class="text-center py-10 text-gray-400 text-xs">No records.</div>';
+    elements.balance.innerText = `₹${total.toFixed(2)}`;
+    elements.pendingIn.innerText = `+₹${pIn.toFixed(2)}`;
+    elements.pendingOut.innerText = `-₹${pOut.toFixed(2)}`;
+    initIcons();
+}
 
-        window.openModal = (mode, existingData = null) => {
-            elements.form.reset();
-            const editId = document.getElementById('edit-id');
-            editId.value = existingData ? existingData.id : '';
-            document.getElementById('modal-title').innerText = existingData ? 'Edit Record' : 'Add Record';
-            if (existingData) {
-                currentMode = existingData.type;
-                document.getElementById('date').value = existingData.date;
-                document.getElementById('amount').value = existingData.amount;
-                document.getElementById('account-type').value = existingData.account;
-                document.getElementById('category').value = existingData.category;
-                document.getElementById('details').value = existingData.details;
-                document.getElementById('status').value = existingData.status;
-            } else {
-                currentMode = mode === 'income' ? 'Income' : 'Expense';
-                document.getElementById('date').valueAsDate = new Date();
-            }
-            window.setMode(currentMode);
-            elements.modal.classList.add('active');
-        };
+window.openModal = (mode, existingData = null) => {
+    elements.form.reset();
+    const editId = document.getElementById('edit-id');
+    editId.value = existingData ? existingData.id : '';
+    document.getElementById('modal-title').innerText = existingData ? 'Edit Record' : 'Add Record';
+    if (existingData) {
+        currentMode = existingData.type;
+        document.getElementById('date').value = existingData.date;
+        document.getElementById('amount').value = existingData.amount;
+        document.getElementById('account-type').value = existingData.account;
+        document.getElementById('category').value = existingData.category;
+        document.getElementById('details').value = existingData.details;
+        document.getElementById('status').value = existingData.status;
+    } else {
+        currentMode = mode === 'income' ? 'Income' : 'Expense';
+        document.getElementById('date').valueAsDate = new Date();
+    }
+    window.setMode(currentMode);
+    elements.modal.classList.add('active');
+};
 
-        window.closeModal = () => elements.modal.classList.remove('active');
-        window.openHistoryModal = () => { elements.historyModal.classList.add('active'); renderUI(); };
-        window.closeHistoryModal = () => elements.historyModal.classList.remove('active');
+window.closeModal = () => elements.modal.classList.remove('active');
+window.openHistoryModal = () => { elements.historyModal.classList.add('active'); renderUI(); };
+window.closeHistoryModal = () => elements.historyModal.classList.remove('active');
 
-        window.setMode = (mode) => {
-            currentMode = mode;
-            const btnInc = document.getElementById('btn-income'), btnExp = document.getElementById('btn-expense');
-            const catContainer = document.getElementById('category-container');
-            if (mode === 'Income') {
-                btnInc.className = 'py-2 text-sm font-bold rounded-md bg-white shadow-sm text-green-600';
-                btnExp.className = 'py-2 text-sm font-medium text-gray-400';
-                catContainer.style.opacity = '0.3'; catContainer.style.pointerEvents = 'none';
-            } else {
-                btnExp.className = 'py-2 text-sm font-bold rounded-md bg-white shadow-sm text-red-600';
-                btnInc.className = 'py-2 text-sm font-medium text-gray-400';
-                catContainer.style.opacity = '1'; catContainer.style.pointerEvents = 'auto';
-            }
-        };
+window.setMode = (mode) => {
+    currentMode = mode;
+    const btnInc = document.getElementById('btn-income'), btnExp = document.getElementById('btn-expense');
+    const catContainer = document.getElementById('category-container');
+    if (mode === 'Income') {
+        btnInc.className = 'py-2 text-sm font-bold rounded-md bg-white shadow-sm text-green-600';
+        btnExp.className = 'py-2 text-sm font-medium text-gray-400';
+        catContainer.style.opacity = '0.3'; catContainer.style.pointerEvents = 'none';
+    } else {
+        btnExp.className = 'py-2 text-sm font-bold rounded-md bg-white shadow-sm text-red-600';
+        btnInc.className = 'py-2 text-sm font-medium text-gray-400';
+        catContainer.style.opacity = '1'; catContainer.style.pointerEvents = 'auto';
+    }
+};
 
-        window.editTransaction = (id) => {
-            const t = transactions.find(x => x.id === id);
-            if (t) window.openModal(t.type.toLowerCase(), t);
-        };
+window.editTransaction = (id) => {
+    const t = transactions.find(x => x.id === id);
+    if (t) window.openModal(t.type.toLowerCase(), t);
+};
 
-        window.deleteTransaction = async (id) => {
-            if (!currentUser) return;
-            if (confirm('Delete transaction?')) {
-                await deleteDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'transactions', id));
-            }
-        };
+window.deleteTransaction = async (id) => {
+    if (!currentUser) return;
+    if (confirm('Delete transaction?')) {
+        await deleteDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'transactions', id));
+    }
+};
 
-        window.toggleStatus = async (id, currentStatus) => {
-            if (!currentUser) return;
-            const newStatus = currentStatus === 'Done' ? 'Pending' : 'Done';
-            await updateDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'transactions', id), { status: newStatus });
-        };
+window.toggleStatus = async (id, currentStatus) => {
+    if (!currentUser) return;
+    const newStatus = currentStatus === 'Done' ? 'Pending' : 'Done';
+    await updateDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'transactions', id), { status: newStatus });
+};
 
-        window.openTransferModal = () => elements.transferModal.classList.add('active');
-        window.closeTransferModal = () => elements.transferModal.classList.remove('active');
-        window.toggleTransferDirection = () => {
-            const dir = document.getElementById('transfer-direction');
-            const f = document.getElementById('transfer-from-text'), t = document.getElementById('transfer-to-text');
-            if (dir.value === 'CashToBank') {
-                dir.value = 'BankToCash'; f.innerText = 'Bank'; t.innerText = 'Cash';
-                f.className = 'font-bold text-green-600'; t.className = 'font-bold text-indigo-600';
-            } else {
-                dir.value = 'CashToBank'; f.innerText = 'Cash'; t.innerText = 'Bank';
-                f.className = 'font-bold text-indigo-600'; t.className = 'font-bold text-green-600';
-            }
-        };
+window.openTransferModal = () => elements.transferModal.classList.add('active');
+window.closeTransferModal = () => elements.transferModal.classList.remove('active');
+window.toggleTransferDirection = () => {
+    const dir = document.getElementById('transfer-direction');
+    const f = document.getElementById('transfer-from-text'), t = document.getElementById('transfer-to-text');
+    if (dir.value === 'CashToBank') {
+        dir.value = 'BankToCash'; f.innerText = 'Bank'; t.innerText = 'Cash';
+        f.className = 'font-bold text-green-600'; t.className = 'font-bold text-indigo-600';
+    } else {
+        dir.value = 'CashToBank'; f.innerText = 'Cash'; t.innerText = 'Bank';
+        f.className = 'font-bold text-indigo-600'; t.className = 'font-bold text-green-600';
+    }
+};
 
-        elements.form.onsubmit = async (e) => {
-            e.preventDefault();
-            if (!currentUser) return;
-            const editId = document.getElementById('edit-id').value;
-            const data = {
-                type: currentMode,
-                date: document.getElementById('date').value,
-                amount: parseFloat(document.getElementById('amount').value),
-                account: document.getElementById('account-type').value,
-                category: currentMode === 'Expense' ? document.getElementById('category').value : 'Income',
-                details: document.getElementById('details').value,
-                status: document.getElementById('status').value,
-                updatedAt: new Date().toISOString()
-            };
-            const path = ['artifacts', appId, 'users', currentUser.uid, 'transactions'];
-            if (editId) await updateDoc(doc(db, ...path, editId), data);
-            else { data.createdAt = new Date().toISOString(); await addDoc(collection(db, ...path), data); }
-            window.closeModal();
-        };
+elements.form.onsubmit = async (e) => {
+    e.preventDefault();
+    if (!currentUser) return;
+    const editId = document.getElementById('edit-id').value;
+    const data = {
+        type: currentMode,
+        date: document.getElementById('date').value,
+        amount: parseFloat(document.getElementById('amount').value),
+        account: document.getElementById('account-type').value,
+        category: currentMode === 'Expense' ? document.getElementById('category').value : 'Income',
+        details: document.getElementById('details').value,
+        status: document.getElementById('status').value,
+        updatedAt: new Date().toISOString()
+    };
+    const path = ['artifacts', appId, 'users', currentUser.uid, 'transactions'];
+    if (editId) await updateDoc(doc(db, ...path, editId), data);
+    else { data.createdAt = new Date().toISOString(); await addDoc(collection(db, ...path), data); }
+    window.closeModal();
+};
 
-        document.getElementById('transfer-form').onsubmit = async (e) => {
-            e.preventDefault();
-            if (!currentUser) return;
-            const amount = parseFloat(document.getElementById('transfer-amount').value);
-            const dir = document.getElementById('transfer-direction').value;
-            const transferData = {
-                type: 'Transfer', date: new Date().toISOString().split('T')[0], amount,
-                fromAccount: dir === 'CashToBank' ? 'Cash' : 'Bank',
-                toAccount: dir === 'CashToBank' ? 'Bank' : 'Cash',
-                status: 'Done', createdAt: new Date().toISOString()
-            };
-            await addDoc(collection(db, 'artifacts', appId, 'users', currentUser.uid, 'transactions'), transferData);
-            window.closeTransferModal();
-            e.target.reset();
-        };
+document.getElementById('transfer-form').onsubmit = async (e) => {
+    e.preventDefault();
+    if (!currentUser) return;
+    const amount = parseFloat(document.getElementById('transfer-amount').value);
+    const dir = document.getElementById('transfer-direction').value;
+    const transferData = {
+        type: 'Transfer', date: new Date().toISOString().split('T')[0], amount,
+        fromAccount: dir === 'CashToBank' ? 'Cash' : 'Bank',
+        toAccount: dir === 'CashToBank' ? 'Bank' : 'Cash',
+        status: 'Done', createdAt: new Date().toISOString()
+    };
+    await addDoc(collection(db, 'artifacts', appId, 'users', currentUser.uid, 'transactions'), transferData);
+    window.closeTransferModal();
+    e.target.reset();
+};
 
-        window.addEventListener('load', () => {
-            initIcons();
-            initAuth();
-        });
+window.addEventListener('load', () => {
+    initIcons();
+    initAuth();
+});
